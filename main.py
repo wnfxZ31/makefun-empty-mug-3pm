@@ -1,32 +1,59 @@
 #!/usr/bin/env python3
-"""REFILL ME OR THE PEN GETS IT: an empty mug takes a hostage.
+"""A text message from the mug, sent at the worst hour of the day.
 
-The mug texts like a neglected coworker: lowercase, specific about
-the 10am standup, demoted to pen holder, and finally resorting to
-a hostage negotiation over the one thing it still holds. Revision:
-an earlier draft just begged; giving the mug a hostage made the
-3 PM slump into a tiny crime scene.
+It has sat empty since the morning standup, been demoted to pen
+holder, and now -- at three in the afternoon, peak slump -- it is
+done asking nicely. The pen is a hostage, the refill is the ransom,
+and the whole negotiation happens in lowercase, like a coworker who
+has been left on read one too many times.
 
-Guard: exactly one line, no surrounding quotes, inside 160
-characters, asserted before writing. Verified by running against
-the gate. MAKEFUN_OUTPUT_DIR overrides the destination locally.
+Execution writes that one text to entry.txt in the output folder
+after checking it is a single unquoted line within 160 characters.
+Set MAKEFUN_OUTPUT_DIR to send the file somewhere other than /output.
 """
+
 import os
 
-LINE = "hey. it's me, your mug. i've been empty since the 10am standup and now i'm just holding your pen. refill me or the pen gets it. — 3:00pm"
-LIMIT = 160
+MESSAGE_PARTS = [
+    "hey. it's me, your mug.",
+    "i've been empty since the 10am standup",
+    "and now i'm just holding your pen.",
+    "refill me or the pen gets it.",
+    "— 3:00pm",
+]
+TEXT = " ".join(MESSAGE_PARTS)
+CAP = 160
 
 
-def main() -> None:
-    assert LINE.strip(), "line must be non-empty"
-    assert "\n" not in LINE, "exactly one line"
-    assert len(LINE) <= LIMIT, f"{len(LINE)} chars over limit {LIMIT}"
-    out_dir = os.environ.get("MAKEFUN_OUTPUT_DIR", "/output")
-    os.makedirs(out_dir, exist_ok=True)
-    with open(os.path.join(out_dir, "entry.txt"), "w", encoding="utf-8") as h:
-        h.write(LINE + "\n")
-    print(LINE)
-    print(f"({len(LINE)}/{LIMIT} chars)")
+def check(text):
+    """Return a list of gate violations for the mug's text."""
+    violations = []
+    if len(text) == 0:
+        violations.append("the mug said nothing at all")
+    if text.count("\n") > 0:
+        violations.append("one text means one line, no line breaks")
+    if text[0] == '"' or text[-1] == '"':
+        violations.append("quotation marks do not belong in the text")
+    if len(text) > CAP:
+        violations.append(f"{len(text)} characters, cap is {CAP}")
+    if text != text.lower().replace("10am", "10am"):
+        violations.append("the mug only ever texts in lowercase")
+    return violations
+
+
+def main():
+    violations = check(TEXT)
+    assert not violations, "; ".join(violations)
+    folder = os.getenv("MAKEFUN_OUTPUT_DIR") or "/output"
+    os.makedirs(folder, exist_ok=True)
+    destination = os.path.join(folder, "entry.txt")
+    with open(destination, "w", encoding="utf-8") as mailbox:
+        mailbox.write(TEXT + "\n")
+    with open(destination, encoding="utf-8") as mailbox:
+        assert mailbox.readline().rstrip("\n") == TEXT, "delivered text drifted"
+    print(TEXT)
+    print(f"sent at 3:00pm, {len(TEXT)}/{CAP} characters, {len(TEXT.split())} words")
+    print(f"delivered to {destination}")
 
 
 if __name__ == "__main__":
